@@ -1074,6 +1074,12 @@ body{
      這個元素目前已完全不再使用，直接讓它保持隱藏，不再有任何規則會使其顯示。 */
 }
 .spacer{height:80px;}
+/* 修正：手機上品項名稱太長（例如 2711AB(1)限8盒）會把表格撐寬，
+   表格超出畫面而左右滑動、左邊被切掉 → 手機版品項名稱可換行、格子內距縮小，表格完整放進畫面 */
+@media (max-width:600px){
+  #reportTable td:nth-child(1){white-space:normal !important;overflow-wrap:break-word;line-height:1.25;}
+  #reportTable th,#reportTable td{padding-left:3px;padding-right:3px;}
+}
 @media (max-width:360px){
   .userInputs .row{gap:5px;}
   .userInputs label{font-size:13px;}
@@ -4539,6 +4545,7 @@ async function exportToImage(){
   if(!checkUserRemainingTimes())return;
   if(selectedProds.length===0){alert("請先新增至少一個品項，才能匯出圖片！");return;}
   els.exportBtn.disabled=true;
+  if(els.reportTable) els.reportTable.style.zoom='';   // 截圖前取消手機畫面的表格縮放
 
   // 修正④（關鍵）：把「隱藏切換鈕、還原下拉選單」等全部暫時性 DOM 變更，
   // 跟後面的截圖流程包進「同一個」try/finally。原本的寫法把
@@ -4864,6 +4871,7 @@ async function exportToImage(){
     els.captureArea.classList.remove('capture-4x3','capture-3x4','cap-dense','cap-mid','cap-stretch','cap-roomy');
     // 還原表格縮放（分享圖品項過多時的等比縮小）
     if(els.reportTable){ els.reportTable.style.transform=''; els.reportTable.style.transformOrigin=''; els.reportTable.style.removeProperty('width'); els.reportTable.style.removeProperty('max-width'); }
+    setTimeout(()=>{ if(window.fitReportTable) window.fitReportTable(); },0);
     payHidden.forEach(l=>{ l.removeAttribute('data-pay-hidden'); });
     const _payBox=els.captureArea.querySelector('.payment-options');
     if(_payBox) _payBox.style.gridTemplateColumns=payGridCols||'';
@@ -7101,6 +7109,38 @@ window.vzAfterLogin=function(){
 document.getElementById('menuVillage').addEventListener('click',function(){ toggleMenu(false); setTimeout(openVillage,150); });
 requestAnimationFrame(loop);
 setInterval(()=>{ if(document.body.classList.contains('v-mode')) renderVillage(); },3000);
+})();
+
+/* 手機版：表格比畫面寬時，整個表格等比縮小放進畫面（不會左右滑動、不會被切掉） */
+(function(){
+  let busy=false;
+  function fitReportTable(){
+    const tb=document.getElementById('reportTable'), ca=document.getElementById('captureArea');
+    if(!tb||!ca||busy) return;
+    if(ca.classList.contains('capture-4x3')||ca.classList.contains('capture-3x4')) return;  // 截圖中不動
+    busy=true;
+    tb.style.zoom='';
+    const cs=getComputedStyle(ca);
+    const avail=ca.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
+    const need=tb.scrollWidth;
+    if(avail>0 && need>avail-2){
+      tb.style.zoom=String(Math.max(0.7,Math.floor((avail-2)/need*1000)/1000));
+      tb.style.marginLeft='auto'; tb.style.marginRight='auto';
+    }
+    busy=false;
+  }
+  window.fitReportTable=fitReportTable;
+  window.addEventListener('resize',()=>setTimeout(fitReportTable,50));
+  window.addEventListener('orientationchange',()=>setTimeout(fitReportTable,300));
+  function hook(){
+    const body=document.getElementById('reportBody');
+    if(!body){ setTimeout(hook,500); return; }
+    new MutationObserver(()=>{ clearTimeout(hook._t); hook._t=setTimeout(fitReportTable,30); }).observe(body,{childList:true,subtree:true,characterData:true});
+    const ca=document.getElementById('captureArea');
+    if(ca && window.ResizeObserver) new ResizeObserver(()=>{ clearTimeout(hook._r); hook._r=setTimeout(fitReportTable,30); }).observe(ca);
+    fitReportTable();
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',hook); else hook();
 })();
 </script>
 </body>
