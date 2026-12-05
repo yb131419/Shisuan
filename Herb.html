@@ -666,9 +666,9 @@ document.addEventListener('click', e => {
 
 // 報表圖片
 const REPORT_CSS = `
-.rep{box-sizing:border-box;width:1200px;height:900px;display:grid;grid-template-columns:360px minmax(0,1fr);gap:18px;padding:24px;overflow:hidden;background:#F7F3EA;font-family:'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;color:#1A2E1F}
+.rep{width:1200px;height:900px;display:grid;grid-template-columns:360px 1fr;gap:18px;padding:24px;overflow:hidden;background:#F7F3EA;font-family:'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;color:#1A2E1F}
 .lcol{display:flex;flex-direction:column;gap:14px;min-height:0}
-.rcol{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-width:0;grid-template-rows:1.3fr 1fr;gap:14px;min-height:0}
+.rcol{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1.3fr 1fr;gap:14px;min-height:0}
 .pgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:12px}
 .pt{background:#FBF8F1;border:1px solid #E6DECB;border-top:2px solid #B8923A;border-radius:10px;padding:8px 6px;text-align:center;min-width:0}
 .pn{display:block;font-size:14px;font-weight:600;line-height:1.3;word-break:break-all;min-height:36px}
@@ -735,20 +735,15 @@ td.tp{text-align:left;padding-left:14px;font-size:17px;font-weight:600}
 .rr h4{font-family:serif;color:#3F6B5C;font-size:16px;letter-spacing:.1em;margin-bottom:8px}
 .rr p{font-size:15px;line-height:1.7;color:#2F4636;padding:2px 0 2px 14px;position:relative}
 .rr p::before{content:'•';position:absolute;left:0;color:#B8923A}
-.rh .tag{display:block;width:fit-content;margin:0 auto 12px;padding:7px 18px;line-height:1.2;border:1px solid #E7CF8C;border-radius:999px;color:#E7CF8C;font-size:15px;letter-spacing:.08em;font-family:'Noto Sans TC',sans-serif}
-.rcol .rb{width:36px;height:36px;min-width:36px;line-height:1;font-size:16px;padding:0;flex-shrink:0}
-.rcol .rm-h{gap:12px}
-.rcol .rt{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rcol .pgrid{gap:8px;padding:10px 12px;row-gap:8px}
-.rcol .pt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:7px 4px 8px;min-width:0;overflow:visible}
-.rcol .pn{display:block;min-height:0;font-size:15px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;word-break:keep-all}
-.rcol .pq{display:inline-block;margin:0;font-size:14px;line-height:1.2;padding:3px 10px;white-space:nowrap}
-.lcol .rr{padding:12px 14px}
-.lcol .rr h4{margin-bottom:6px;font-size:15px}
-.lcol .rr p{font-size:14px;line-height:1.55;padding:1px 0 1px 14px;margin-top:2px}
-.lcol .rr p::before{top:0.1em;font-size:12px;line-height:1.55}
+/* ── 修正手機截圖跑版：不用 flex 置中，改用固定高度＋行高（html2canvas 才會算對） ── */
+.rb{display:block;text-align:center;line-height:34px;padding:0}
+.rcol .rb{line-height:36px}
+.rcol.compact .rb{line-height:28px}
+.rc{line-height:18px}
+.rcol .pn{display:block;height:38px;line-height:38px;min-height:0;white-space:nowrap;overflow:hidden;word-break:normal}
+.rcol .pn.long{font-size:13px;letter-spacing:-.03em}
+.rcol .pq{display:block;width:max-content;max-width:100%;box-sizing:border-box;margin:5px auto 0;height:26px;line-height:26px;padding:0 12px;font-size:16px;white-space:nowrap}
 `;
-
 
 async function shareImage(){
   saveRecord();
@@ -793,7 +788,7 @@ async function shareImage(){
   const html = `
   <div class="rep">
     <div class="rh">
-      <div class="tag">彥彬｜試算系統</div>
+      <div class="m" style="width:auto;height:34px;line-height:34px;padding:0 16px;border-radius:999px;font-size:16px;font-family:'Noto Sans TC',sans-serif;margin:0 auto 12px">彥彬｜試算系統</div>
       <div class="b">康 園</div>
       <div class="s">草本產品購買明細表</div>
     </div>
@@ -816,9 +811,11 @@ async function shareImage(){
   document.body.appendChild(iframe);
   const doc = iframe.contentDocument;
   doc.open();
-  doc.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><style>${REPORT_CSS}</style></head><body style="margin:0">${html}</body></html>`);
+  doc.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet"><style>${REPORT_CSS}</style></head><body style="margin:0">${html}</body></html>`);
   doc.close();
+  // 等字型載入完成再截圖（最多 3 秒），避免手機用替代字型造成跑版
   await new Promise(r => setTimeout(r, 300));
+  try{ await Promise.race([doc.fonts.ready, new Promise(r => setTimeout(r, 3000))]); }catch(_){}
 
   // 橫式 4:3 排版：左欄放客戶資料與注意事項，右欄 2x2 放四個月份
   const rep = doc.querySelector('.rep');
@@ -836,13 +833,12 @@ async function shareImage(){
     const nItems = table.querySelectorAll('tbody tr').length;
     const rowsN = Math.max(1, Math.ceil(nItems / 4));
     const colsN = Math.max(1, Math.ceil(nItems / rowsN));
-    grid.style.gridAutoFlow = 'column';
-    grid.style.gridTemplateRows = `repeat(${rowsN}, auto)`;
-    grid.style.gridTemplateColumns = `repeat(${colsN}, minmax(0,1fr))`;
+    grid.style.gridAutoFlow = 'row';                 // 由左到右、一列一列排（各手機一致）
+    grid.style.gridTemplateColumns = `repeat(${colsN}, 1fr)`;
     table.querySelectorAll('tbody tr').forEach(tr => {
       const tds = tr.querySelectorAll('td');
       const t = doc.createElement('div'); t.className = 'pt';
-      const pn = doc.createElement('span'); pn.className = 'pn'; pn.textContent = tds[0].textContent;
+      const pn = doc.createElement('span'); const pName = tds[0].textContent.trim(); pn.className = 'pn' + ((/[\u4e00-\u9fff]/.test(pName) && pName.length >= 4) || pName.length >= 7 ? ' long' : ''); pn.textContent = pName;
       const pq = doc.createElement('span'); pq.className = 'pq q' + tds[1].textContent.trim(); pq.textContent = tds[1].textContent.trim() + ' 顆';
       t.append(pn, pq);
       grid.appendChild(t);
