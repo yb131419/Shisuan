@@ -4851,7 +4851,7 @@ async function exportToImage(){
   }
 }
 
-async function shareToLine(){
+async function shareToLine(samePage){
   if(!authStatus)return;
   if(!els.previewImage.src){alert("請先匯出圖片");return;}
   els.shareToLineBtn.disabled=true;
@@ -4876,7 +4876,10 @@ async function shareToLine(){
       const {shareText:_shareTxt}=buildReportShareText();
       const lineShareUrl=`https://line.me/R/msg/text/?${encodeURIComponent(`${_shareTxt}\n${imageUrl}`)}`;
       logCalcRecord(buyerName, calculatorName, (document.getElementById('totalPvCellDup')?.textContent||'').trim(), (els.totalPriceCellDup.textContent||'').trim());
-      window.open(lineShareUrl,"_blank");
+      // 安卓：上傳完才開視窗會被當成彈出視窗擋掉 → 改在同一頁開啟 LINE
+      let w=null;
+      if(!samePage&&isIOSDevice()){ try{ w=window.open(lineShareUrl,"_blank"); }catch(e){} }
+      if(!w) setTimeout(()=>{ location.href=lineShareUrl; },300);
       if(window.vzRecordShare)window.vzRecordShare(buyerName,calculatorName,'data:image/png;base64,'+base64Data,'',lineShareUrl);
       showToast("✅ 圖片已上傳");
     }else{
@@ -4918,11 +4921,71 @@ function canNativeFileShare(){
 async function smartShare(){
   if(!authStatus) return;
   if(isIOSDevice() && navigator.share){ return nativeShare(); }
-  if(canNativeFileShare()){ return nativeShare(); }
-  // 安卓（或不支援檔案分享的瀏覽器）：先產生最新圖片，再用 LINE 分享
+  // 安卓：產生圖片要好幾秒，等圖片好了再呼叫分享會被系統擋掉（點擊已過期）。
+  // 改成：先產生最新圖片 → 跳出分享面板 → 使用者再點一次按鈕才分享（一定成功）
   await exportToImage();
   if(!els.previewImage.src) return;
-  return shareToLine();
+  return showAndroidShareSheet();
+}
+
+// 安卓分享面板：📤 分享圖片（支援時）／💬 傳到 LINE／⬇️ 下載圖片
+async function showAndroidShareSheet(){
+  let blob;
+  try{ blob=await (await fetch(els.previewImage.src)).blob(); }catch(e){ showToast('圖片讀取失敗，請重試','error'); return; }
+  const native=canNativeFileShare();
+  document.getElementById('adShareSheet')?.remove();
+  const wrap=document.createElement('div');
+  wrap.id='adShareSheet';
+  wrap.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(20,28,22,.72);display:flex;align-items:flex-end;justify-content:center;font-family:"Noto Sans TC",sans-serif';
+  wrap.innerHTML=`
+    <div style="width:100%;max-width:560px;max-height:92vh;background:#F7F3EA;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-sizing:border-box;display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <b style="font-size:18px;color:#2F4636">📤 分享試算報表</b>
+        <button id="adClose" style="border:0;background:none;font-size:26px;color:#5b6b5f;line-height:1;padding:4px 8px">×</button>
+      </div>
+      <div style="overflow:auto;border-radius:12px;background:#fff;flex:1;min-height:120px">
+        <img src="${els.previewImage.src}" alt="試算報表" style="width:100%;display:block">
+      </div>
+      <div style="font-size:12px;color:#7b8a7f;text-align:center">也可以長按圖片儲存</div>
+      ${native?`<button id="adNative" style="border:0;border-radius:14px;padding:14px;font-size:17px;font-weight:800;color:#fff;background:linear-gradient(135deg,#3F6B5C,#2F4636)">📤 分享圖片</button>`:''}
+      <button id="adLine" style="border:0;border-radius:14px;padding:14px;font-size:17px;font-weight:800;color:#fff;background:linear-gradient(135deg,#06C755,#04a548)">💬 傳到 LINE</button>
+      <button id="adSave" style="border:1px solid #c9b98f;border-radius:14px;padding:12px;font-size:15px;font-weight:700;color:#5b4a35;background:#fffaf0">⬇️ 下載圖片</button>
+      <div id="adMsg" style="font-size:13px;text-align:center;color:#b3261e;min-height:18px"></div>
+    </div>`;
+  document.body.appendChild(wrap);
+  const q=id=>wrap.querySelector('#'+id);
+  const msg=(t,ok)=>{q('adMsg').style.color=ok?'#5b6b5f':'#b3261e';q('adMsg').textContent=t||'';};
+  q('adClose').onclick=()=>wrap.remove();
+  wrap.addEventListener('click',e=>{if(e.target===wrap)wrap.remove();});
+  if(native) q('adNative').onclick=async()=>{
+    msg('');
+    const {buyer,calculator,shareText}=buildReportShareText();
+    try{
+      const file=new File([blob],'康園試算報表.png',{type:'image/png'});
+      await navigator.share({files:[file],title:'康園試算報表',text:shareText});
+      logCalcRecord(buyer,calculator,(els.totalPvCellDup.textContent||'').trim(),(els.totalPriceCellDup.textContent||'').trim());
+      if(window.vzRecordShare)window.vzRecordShare(buyer,calculator,blob,shareText,'');
+      wrap.remove();
+    }catch(err){
+      if(err&&err.name==='AbortError')return;   // 使用者自己取消
+      msg('這台手機無法直接分享圖片，請改按「傳到 LINE」');
+    }
+  };
+  q('adLine').onclick=async()=>{
+    const btn=q('adLine');
+    btn.disabled=true;btn.textContent='⏳ 上傳圖片中…';msg('');
+    try{ await shareToLine(true); }
+    finally{ setTimeout(()=>{btn.disabled=false;btn.textContent='💬 傳到 LINE';},2500); }
+  };
+  q('adSave').onclick=()=>{
+    try{
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(blob);a.download='康園試算報表.png';
+      document.body.appendChild(a);a.click();a.remove();
+      setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+      msg('如果沒有下載，請長按上方圖片 →「下載圖片」',true);
+    }catch(_){ msg('請長按上方圖片 →「下載圖片」'); }
+  };
 }
 
 // 共用：產生分享文字（原生分享與安卓 LINE 分享一致）：購買者、試算者、總金額、總PV、預估使用、付款方式
