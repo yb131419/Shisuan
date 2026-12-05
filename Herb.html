@@ -849,17 +849,52 @@ async function shareImage(){
 
   try{
     const target = doc.querySelector('.rep');
-    const canvas = await html2canvas(target, {scale:2, backgroundColor:'#F7F3EA', useCORS:true});
+    const blob = await captureReport(target);
     iframe.remove();
     const shareText = '🌿 康園・草本產品購買明細表\n' +
       [['日期', v('date')], ['姓名', v('name')], ['介紹人', v('introducer')], ['金額', v('amount')], ['PV', pvValue()]]
         .filter(f => f[1]).map(([k, val]) => `${k}：${val}`).join('\n');
-    const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
-    showShareSheet(blob, canvas.toDataURL('image/png'), shareText);
+    const dataUrl = await new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = no; fr.readAsDataURL(blob); });
+    showShareSheet(blob, dataUrl, shareText);
   }catch(err){
     iframe.remove();
     console.error(err);
     alert('截圖失敗：' + err.message);
+  }
+}
+
+/* ============================================================
+ * 🖼 產生報表圖片（修正安卓文字往下偏、被切掉）
+ * html2canvas 會自己重畫文字，在安卓算錯中文字型的基準線 → 字往下偏。
+ * 改用 dom-to-image-more（與試算系統相同）：由瀏覽器自己畫文字，各手機一致；
+ * 失敗或逾時才退回 html2canvas。
+ * ============================================================ */
+function loadDomToImage(){
+  if(window.domtoimage) return Promise.resolve();
+  return new Promise((ok, no) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/dom-to-image-more/3.4.4/dom-to-image-more.min.js';
+    sc.onload = () => ok(); sc.onerror = () => no(new Error('dom-to-image 載入失敗'));
+    document.head.appendChild(sc);
+  });
+}
+async function captureReport(target){
+  const w = target.offsetWidth, h = target.offsetHeight, s = 2;
+  try{
+    await loadDomToImage();
+    const blob = await Promise.race([
+      domtoimage.toBlob(target, {
+        width: w * s, height: h * s, bgcolor: '#F7F3EA',
+        style: { transform: `scale(${s})`, transformOrigin: 'top left', width: w + 'px', height: h + 'px' }
+      }),
+      new Promise((_, no) => setTimeout(() => no(new Error('逾時')), 20000))
+    ]);
+    if(blob && blob.size > 5000) return blob;
+    throw new Error('圖片內容異常');
+  }catch(err){
+    console.warn('dom-to-image 失敗，改用 html2canvas：', err && err.message);
+    const canvas = await html2canvas(target, {scale:2, backgroundColor:'#F7F3EA', useCORS:true});
+    return await new Promise(r => canvas.toBlob(r, 'image/png'));
   }
 }
 
