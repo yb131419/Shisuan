@@ -878,6 +878,19 @@ async function shareImage(){
       [['日期', v('date')], ['姓名', v('name')], ['介紹人', v('introducer')], ['金額', v('amount')], ['PV', pvValue()]]
         .filter(f => f[1]).map(([k, val]) => `${k}：${val}`).join('\n');
     const dataUrl = await new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = no; fr.readAsDataURL(blob); });
+    // 自動區分手機：
+    //   蘋果 → 直接叫出 iPhone 分享選單（可存到照片、傳 LINE）
+    //   安卓 → 跳出分享面板，再點一次才分享（安卓等太久會擋掉分享）
+    if(isIOSDevice() && canShareFiles()){
+      try{
+        const file = new File([blob], '康園草本報表.png', {type:'image/png'});
+        await navigator.share({title:'草本產品購買明細表', text:shareText, files:[file]});
+        return;
+      }catch(err){
+        if(err && err.name === 'AbortError') return;       // 使用者自己取消
+        // 其他錯誤（例如等太久被擋）→ 改用分享面板
+      }
+    }
     showShareSheet(blob, dataUrl, shareText);
   }catch(err){
     iframe.remove();
@@ -929,6 +942,10 @@ async function captureReport(target){
  *      不支援分享檔案時 → 「傳到 LINE」：上傳圖片後開啟 LINE 傳送（同試算系統）。
  * ============================================================ */
 const IMGBB_API_KEY = '5be146133d1fa6ded66878aade98880f';
+function isIOSDevice(){
+  const ua = navigator.userAgent || '';
+  return /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
 function canShareFiles(){
   try{
     if(!navigator.share || !navigator.canShare) return false;
