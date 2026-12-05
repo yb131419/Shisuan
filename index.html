@@ -4966,6 +4966,18 @@ async function smartShare(){
   return showAndroidShareSheet();
 }
 
+// iPhone 存照片備用方案：全螢幕顯示圖片，長按 →「加入照片」
+function showIOSSaveViewer(src){
+  document.getElementById('iosSaveViewer')?.remove();
+  const v=document.createElement('div');
+  v.id='iosSaveViewer';
+  v.style.cssText='position:fixed;inset:0;z-index:100001;background:rgba(15,20,17,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:14px;font-family:"Noto Sans TC",sans-serif';
+  v.innerHTML=`<div style="color:#fff;font-size:17px;font-weight:800;text-align:center;line-height:1.5">👆 長按圖片 →「加入照片」<br><span style="font-size:13px;font-weight:600;opacity:.8">就會存到 iPhone 的照片</span></div>
+    <img src="${src}" alt="試算報表" style="max-width:100%;max-height:72vh;border-radius:10px;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto">
+    <button style="border:0;border-radius:12px;padding:12px 28px;font-size:16px;font-weight:800;background:#F7F3EA;color:#2F4636">完成</button>`;
+  v.querySelector('button').onclick=()=>v.remove();
+  document.body.appendChild(v);
+}
 // 安卓分享面板：📤 分享圖片（支援時）／💬 傳到 LINE／⬇️ 下載圖片
 async function showAndroidShareSheet(){
   let blob;
@@ -4987,7 +4999,7 @@ async function showAndroidShareSheet(){
       <div style="font-size:12px;color:#7b8a7f;text-align:center">也可以長按圖片儲存</div>
       ${native?`<button id="adNative" style="border:0;border-radius:14px;padding:14px;font-size:17px;font-weight:800;color:#fff;background:linear-gradient(135deg,#3F6B5C,#2F4636)">📤 分享圖片</button>`:''}
       <button id="adLine" style="border:0;border-radius:14px;padding:14px;font-size:17px;font-weight:800;color:#fff;background:linear-gradient(135deg,#06C755,#04a548)">💬 傳到 LINE</button>
-      <button id="adSave" style="border:1px solid #c9b98f;border-radius:14px;padding:12px;font-size:15px;font-weight:700;color:#5b4a35;background:#fffaf0">⬇️ 下載圖片</button>
+      <button id="adSave" style="border:1px solid #c9b98f;border-radius:14px;padding:12px;font-size:15px;font-weight:700;color:#5b4a35;background:#fffaf0">${isIOSDevice()?'📷 存到照片':'⬇️ 下載圖片'}</button>
       <div id="adMsg" style="font-size:13px;text-align:center;color:#b3261e;min-height:18px"></div>
     </div>`;
   document.body.appendChild(wrap);
@@ -5015,7 +5027,17 @@ async function showAndroidShareSheet(){
     try{ await shareToLine(true); }
     finally{ setTimeout(()=>{btn.disabled=false;btn.textContent='💬 傳到 LINE';},2500); }
   };
-  q('adSave').onclick=()=>{
+  q('adSave').onclick=async()=>{
+    // iPhone：瀏覽器下載只會存到「檔案」，要存到「照片」必須走分享選單 →「儲存影像」
+    if(isIOSDevice()){
+      if(canNativeFileShare()){
+        try{
+          await navigator.share({files:[new File([blob],'康園試算報表.png',{type:'image/png'})]});
+          msg('',true); return;
+        }catch(err){ if(err&&err.name==='AbortError'){ msg('在選單中點「儲存影像」即可存到照片',true); return; } }
+      }
+      showIOSSaveViewer(els.previewImage.src); return;
+    }
     try{
       const a=document.createElement('a');
       a.href=URL.createObjectURL(blob);a.download='康園試算報表.png';
