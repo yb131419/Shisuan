@@ -666,9 +666,9 @@ document.addEventListener('click', e => {
 
 // 報表圖片
 const REPORT_CSS = `
-.rep{width:1200px;height:900px;display:grid;grid-template-columns:360px 1fr;gap:18px;padding:24px;overflow:hidden;background:#F7F3EA;font-family:'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;color:#1A2E1F}
+.rep{box-sizing:border-box;width:1200px;height:900px;display:grid;grid-template-columns:360px minmax(0,1fr);gap:18px;padding:24px;overflow:hidden;background:#F7F3EA;font-family:'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;color:#1A2E1F}
 .lcol{display:flex;flex-direction:column;gap:14px;min-height:0}
-.rcol{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1.3fr 1fr;gap:14px;min-height:0}
+.rcol{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-width:0;grid-template-rows:1.3fr 1fr;gap:14px;min-height:0}
 .pgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:12px}
 .pt{background:#FBF8F1;border:1px solid #E6DECB;border-top:2px solid #B8923A;border-radius:10px;padding:8px 6px;text-align:center;min-width:0}
 .pn{display:block;font-size:14px;font-weight:600;line-height:1.3;word-break:break-all;min-height:36px}
@@ -735,7 +735,20 @@ td.tp{text-align:left;padding-left:14px;font-size:17px;font-weight:600}
 .rr h4{font-family:serif;color:#3F6B5C;font-size:16px;letter-spacing:.1em;margin-bottom:8px}
 .rr p{font-size:15px;line-height:1.7;color:#2F4636;padding:2px 0 2px 14px;position:relative}
 .rr p::before{content:'•';position:absolute;left:0;color:#B8923A}
+.rh .tag{display:block;width:fit-content;margin:0 auto 12px;padding:7px 18px;line-height:1.2;border:1px solid #E7CF8C;border-radius:999px;color:#E7CF8C;font-size:15px;letter-spacing:.08em;font-family:'Noto Sans TC',sans-serif}
+.rcol .rb{width:36px;height:36px;min-width:36px;line-height:1;font-size:16px;padding:0;flex-shrink:0}
+.rcol .rm-h{gap:12px}
+.rcol .rt{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rcol .pgrid{gap:8px;padding:10px 12px;row-gap:8px}
+.rcol .pt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:7px 4px 8px;min-width:0;overflow:visible}
+.rcol .pn{display:block;min-height:0;font-size:15px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;word-break:keep-all}
+.rcol .pq{display:inline-block;margin:0;font-size:14px;line-height:1.2;padding:3px 10px;white-space:nowrap}
+.lcol .rr{padding:12px 14px}
+.lcol .rr h4{margin-bottom:6px;font-size:15px}
+.lcol .rr p{font-size:14px;line-height:1.55;padding:1px 0 1px 14px;margin-top:2px}
+.lcol .rr p::before{top:0.1em;font-size:12px;line-height:1.55}
 `;
+
 
 async function shareImage(){
   saveRecord();
@@ -780,7 +793,7 @@ async function shareImage(){
   const html = `
   <div class="rep">
     <div class="rh">
-      <div class="m" style="width:auto;height:34px;line-height:34px;padding:0 16px;border-radius:999px;font-size:16px;font-family:'Noto Sans TC',sans-serif;margin:0 auto 12px">彥彬｜試算系統</div>
+      <div class="tag">彥彬｜試算系統</div>
       <div class="b">康 園</div>
       <div class="s">草本產品購買明細表</div>
     </div>
@@ -825,7 +838,7 @@ async function shareImage(){
     const colsN = Math.max(1, Math.ceil(nItems / rowsN));
     grid.style.gridAutoFlow = 'column';
     grid.style.gridTemplateRows = `repeat(${rowsN}, auto)`;
-    grid.style.gridTemplateColumns = `repeat(${colsN}, 1fr)`;
+    grid.style.gridTemplateColumns = `repeat(${colsN}, minmax(0,1fr))`;
     table.querySelectorAll('tbody tr').forEach(tr => {
       const tds = tr.querySelectorAll('td');
       const t = doc.createElement('div'); t.className = 'pt';
