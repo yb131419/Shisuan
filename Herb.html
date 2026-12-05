@@ -971,7 +971,7 @@ function showShareSheet(blob, dataUrl, shareText){
       <div style="font-size:12px;color:#7b8a7f;text-align:center">也可以長按圖片儲存</div>
       ${native ? `<button id="ssNative" style="border:0;border-radius:14px;padding:14px;font-size:17px;font-weight:800;color:#fff;background:linear-gradient(135deg,#3F6B5C,#2F4636)">📤 分享圖片</button>` : ''}
       <button id="ssLine" style="border:0;border-radius:14px;padding:14px;font-size:17px;font-weight:800;color:#fff;background:linear-gradient(135deg,#06C755,#04a548)">💬 傳到 LINE</button>
-      <button id="ssSave" style="border:1px solid #c9b98f;border-radius:14px;padding:12px;font-size:15px;font-weight:700;color:#5b4a35;background:#fffaf0">⬇️ 下載圖片</button>
+      <button id="ssSave" style="border:1px solid #c9b98f;border-radius:14px;padding:12px;font-size:15px;font-weight:700;color:#5b4a35;background:#fffaf0">${isIOSDevice() ? '📷 存到照片' : '⬇️ 下載圖片'}</button>
       <div id="ssMsg" style="font-size:13px;text-align:center;color:#b3261e;min-height:18px"></div>
     </div>`;
   document.body.appendChild(wrap);
@@ -1011,7 +1011,24 @@ function showShareSheet(blob, dataUrl, shareText){
     }
   };
 
-  $('ssSave').onclick = () => {
+  $('ssSave').onclick = async () => {
+    // iPhone：瀏覽器下載只會存到「檔案」，要存到「照片」必須走分享選單 →「儲存影像」
+    if(isIOSDevice()){
+      if(native){
+        try{
+          await navigator.share({files:[new File([blob], '康園草本報表.png', {type:'image/png'})]});
+          return;
+        }catch(err){ if(err && err.name === 'AbortError'){ $('ssMsg').style.color='#5b6b5f'; $('ssMsg').textContent='在選單中點「儲存影像」即可存到照片'; return; } }
+      }
+      const v = document.createElement('div');
+      v.style.cssText = 'position:fixed;inset:0;z-index:100001;background:rgba(15,20,17,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:14px';
+      v.innerHTML = `<div style="color:#fff;font-size:17px;font-weight:800;text-align:center;line-height:1.5">👆 長按圖片 →「加入照片」<br><span style="font-size:13px;font-weight:600;opacity:.8">就會存到 iPhone 的照片</span></div>
+        <img src="${dataUrl}" style="max-width:100%;max-height:72vh;border-radius:10px;-webkit-touch-callout:default">
+        <button style="border:0;border-radius:12px;padding:12px 28px;font-size:16px;font-weight:800;background:#F7F3EA;color:#2F4636">完成</button>`;
+      v.querySelector('button').onclick = () => v.remove();
+      document.body.appendChild(v);
+      return;
+    }
     try{
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob); a.download = '康園草本報表.png';
