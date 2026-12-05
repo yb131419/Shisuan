@@ -1212,6 +1212,8 @@ body{
   animation:welcomeNumberPop .5s .1s cubic-bezier(0.34,1.56,0.64,1) both;
 }
 .welcome-big-number.days{color:#5b9dff;text-shadow:0 0 26px rgba(91,157,255,.45);}
+.welcome-big-number.days.warning{color:#e08a1e;text-shadow:0 0 26px rgba(224,138,30,.4);}
+.welcome-big-number.days.expired{color:#d64545;text-shadow:0 0 26px rgba(214,69,69,.4);}
 .welcome-big-number.unlimited{font-size:2.2rem;color:#3a2e21;text-shadow:0 0 26px rgba(232,200,116,.4);}
 @keyframes welcomeNumberPop{
   0%{opacity:0;transform:scale(.7);}
@@ -2009,6 +2011,11 @@ html #captureArea.capture-4x3.cap-mid #reportTable tr:not(.total-row) td:nth-chi
   background:none !important;background-image:none !important;
   color:#111111 !important;-webkit-text-fill-color:#111111 !important;text-shadow:none !important;
 }
+/* 剩餘天數：數字用襯線字體、單位「天」縮小 */
+.welcome-card .welcome-big-number.days{display:flex;align-items:baseline;justify-content:center;gap:6px;font-weight:400;line-height:1;margin:6px 0 14px;}
+.welcome-card .welcome-big-number.days .wd-num{font-family:Georgia,'Times New Roman',serif;font-size:4.2rem;font-weight:700;letter-spacing:1px;font-variant-numeric:lining-nums;}
+.welcome-card .welcome-big-number.days .wd-unit{font-family:'Noto Sans TC','PingFang TC',sans-serif;font-size:1.25rem;font-weight:600;color:#6b5f50 !important;-webkit-text-fill-color:#6b5f50 !important;}
+.welcome-card .welcome-big-number.days.wd-text{font-size:2.2rem;font-weight:700;letter-spacing:2px;}
 </style>
 <style id="report-3d-skin">
 /* 報表立體感（配色沿用原本：米白、深棕、金色、綠色）
@@ -3250,8 +3257,19 @@ function showLoginWelcome(){
       subEl.textContent=`您的尊爵權益永久有效｜已使用次數：${vipUsedCount} 次`;
     }else{
       labelEl.textContent='剩餘天數';
-      numberEl.textContent=authStatus.remainingDays;
+      // remainingDays 可能含 <span class='warning'> 等 HTML，先轉成純文字再顯示
+      const rawDays=String(authStatus.remainingDays??'');
+      const daysText=rawDays.replace(/<[^>]*>/g,'').trim();
       numberEl.classList.add('days');
+      const dm=daysText.match(/^(\d+)\s*天$/);
+      if(dm){
+        numberEl.innerHTML=`<span class="wd-num">${dm[1]}</span><span class="wd-unit">天</span>`;
+      }else{
+        numberEl.textContent=daysText;
+        numberEl.classList.add('wd-text');
+      }
+      if(/class=['"]expired['"]/.test(rawDays))numberEl.classList.add('expired');
+      else if(/class=['"]warning['"]/.test(rawDays))numberEl.classList.add('warning');
       subEl.textContent=`到期日：${authStatus.displayExpiryDate||''}｜已使用次數：${vipUsedCount} 次`;
     }
   }else{
