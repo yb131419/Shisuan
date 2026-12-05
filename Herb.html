@@ -3,6 +3,29 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- 鎖定字體大小：不受手機「字型大小」設定影響（LINE／安卓／iPhone） -->
+<style id="font-lock">
+html,body{-webkit-text-size-adjust:100% !important;-moz-text-size-adjust:100% !important;text-size-adjust:100% !important;}
+</style>
+<script>
+(function(){
+  // 第二道保險：如果手機還是把字放大／縮小，量出倍率後整頁反向縮放回原尺寸
+  function lockFont(){
+    try{
+      var p=document.createElement('span');
+      p.style.cssText='position:absolute;left:-9999px;top:0;font-size:100px;line-height:1;font-family:Arial,sans-serif;visibility:hidden;white-space:nowrap;-webkit-text-size-adjust:100%;text-size-adjust:100%';
+      p.textContent='00000';
+      document.body.appendChild(p);
+      var h=p.getBoundingClientRect().height, fs=parseFloat(getComputedStyle(p).fontSize)||100;
+      p.remove();
+      var ratio=Math.max(h/100, fs/100);
+      if(ratio>1.05||ratio<0.95){ document.documentElement.style.zoom=(1/ratio).toFixed(3); document.documentElement.dataset.fontScale=ratio.toFixed(2); }
+    }catch(e){}
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',lockFont); else lockFont();
+})();
+</script>
+
 <title>康園 · 草本產品購買明細表</title>
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
