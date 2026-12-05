@@ -841,23 +841,102 @@ async function shareImage(){
   try{
     const target = doc.querySelector('.rep');
     const canvas = await html2canvas(target, {scale:2, backgroundColor:'#F7F3EA', useCORS:true});
-    canvas.toBlob(async blob => {
-      const file = new File([blob], '康園草本報表.png', {type:'image/png'});
-      if(navigator.canShare && navigator.canShare({files:[file]})){
-        try{ await navigator.share({title:'草本產品購買明細表', files:[file]}); }catch(_){}
-      } else {
-        const a = document.createElement('a');
-        a.download = '康園草本報表.png';
-        a.href = canvas.toDataURL('image/png');
-        a.click();
-      }
-      iframe.remove();
-    }, 'image/png');
+    iframe.remove();
+    const shareText = '🌿 康園・草本產品購買明細表\n' +
+      [['日期', v('date')], ['姓名', v('name')], ['介紹人', v('introducer')], ['金額', v('amount')], ['PV', pvValue()]]
+        .filter(f => f[1]).map(([k, val]) => `${k}：${val}`).join('\n');
+    const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+    showShareSheet(blob, canvas.toDataURL('image/png'), shareText);
   }catch(err){
     iframe.remove();
     console.error(err);
     alert('截圖失敗：' + err.message);
   }
+}
+
+/* ============================================================
+ * 📤 分享面板（修正安卓無法分享）
+ * 原因：安卓只允許「點擊後幾秒內」開啟分享選單，產生圖片太久會被擋；
+ *      LINE 安卓內建瀏覽器也不支援分享檔案或下載。
+ * 做法：圖片先產生好，再顯示預覽與按鈕，按下按鈕時才分享（一定是新的點擊）。
+ *      不支援分享檔案時 → 「傳到 LINE」：上傳圖片後開啟 LINE 傳送（同試算系統）。
+ * ============================================================ */
+const IMGBB_API_KEY = '5be146133d1fa6ded66878aade98880f';
+function canShareFiles(){
+  try{
+    if(!navigator.share || !navigator.canShare) return false;
+    const probe = new File([new Blob(['x'], {type:'image/png'})], 'p.png', {type:'image/png'});
+    return !!navigator.canShare({files:[probe]});
+  }catch(_){ return false; }
+}
+function showShareSheet(blob, dataUrl, shareText){
+  document.getElementById('shareSheet')?.remove();
+  const native = canShareFiles();
+  const wrap = document.createElement('div');
+  wrap.id = 'shareSheet';
+  wrap.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(20,28,22,.72);display:flex;align-items:flex-end;justify-content:center;font-family:"Noto Sans TC",sans-serif';
+  wrap.innerHTML = `
+    <div style="width:100%;max-width:560px;max-height:92vh;background:#F7F3EA;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-sizing:border-box;display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <b style="font-size:18px;color:#2F4636">📤 分享明細表</b>
+        <button id="ssClose" style="border:0;background:none;font-size:26px;color:#5b6b5f;line-height:1;padding:4px 8px">×</button>
+      </div>
+      <div style="overflow:auto;border-radius:12px;background:#fff;flex:1;min-height:120px">
+        <img src="${dataUrl}" alt="明細表圖片" style="width:100%;display:block">
+      </div>
+      <div style="font-size:12px;color:#7b8a7f;text-align:center">也可以長按圖片儲存</div>
+      ${native ? `<button id="ssNative" style="border:0;border-radius:14px;padding:14px;font-size:17px;font-weight:800;color:#fff;background:linear-gradient(135deg,#3F6B5C,#2F4636)">📤 分享圖片</button>` : ''}
+      <button id="ssLine" style="border:0;border-radius:14px;padding:14px;font-size:17px;font-weight:800;color:#fff;background:linear-gradient(135deg,#06C755,#04a548)">💬 傳到 LINE</button>
+      <button id="ssSave" style="border:1px solid #c9b98f;border-radius:14px;padding:12px;font-size:15px;font-weight:700;color:#5b4a35;background:#fffaf0">⬇️ 下載圖片</button>
+      <div id="ssMsg" style="font-size:13px;text-align:center;color:#b3261e;min-height:18px"></div>
+    </div>`;
+  document.body.appendChild(wrap);
+  const $ = id => wrap.querySelector('#' + id);
+  const msg = t => { $('ssMsg').style.color = '#b3261e'; $('ssMsg').textContent = t || ''; };
+  $('ssClose').onclick = () => wrap.remove();
+  wrap.addEventListener('click', e => { if(e.target === wrap) wrap.remove(); });
+
+  if(native) $('ssNative').onclick = async () => {
+    msg('');
+    try{
+      const file = new File([blob], '康園草本報表.png', {type:'image/png'});
+      await navigator.share({title:'草本產品購買明細表', text:shareText, files:[file]});
+    }catch(err){
+      if(err && err.name === 'AbortError') return;          // 使用者自己取消
+      msg('這台手機無法直接分享圖片，請改按「傳到 LINE」');
+    }
+  };
+
+  $('ssLine').onclick = async () => {
+    const btn = $('ssLine');
+    btn.disabled = true; btn.textContent = '⏳ 上傳圖片中…'; msg('');
+    try{
+      const fd = new FormData();
+      fd.append('image', dataUrl.split(',')[1]);
+      fd.append('key', IMGBB_API_KEY);
+      const res = await fetch('https://api.imgbb.com/1/upload', {method:'POST', body:fd});
+      const json = await res.json();
+      if(!json.success) throw new Error('上傳失敗');
+      const url = 'https://line.me/R/msg/text/?' + encodeURIComponent(shareText + '\n' + json.data.url);
+      btn.textContent = '💬 開啟 LINE…';
+      location.href = url;                                  // LINE 內建瀏覽器用同頁開啟最穩定
+      setTimeout(() => { btn.disabled = false; btn.textContent = '💬 傳到 LINE'; }, 2500);
+    }catch(err){
+      btn.disabled = false; btn.textContent = '💬 傳到 LINE';
+      msg('圖片上傳失敗，請檢查網路後再試一次');
+    }
+  };
+
+  $('ssSave').onclick = () => {
+    try{
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = '康園草本報表.png';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      msg(''); $('ssMsg').style.color = '#5b6b5f';
+      $('ssMsg').textContent = '如果沒有下載，請長按上方圖片 →「儲存圖片」';
+    }catch(_){ msg('請長按上方圖片 →「儲存圖片」'); }
+  };
 }
 
 function init(){
