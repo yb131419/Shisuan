@@ -1008,7 +1008,8 @@ body{
 #qtyInput{font-size:18px!important;font-weight:800;}
 #exportBtn,#shareToLineBtn,#nativeShareBtn,#clearImageBtn,#resetReportBtn{flex:1;min-width:90px;margin:0;}
 #previewImage{display:none;width:100%!important;max-width:600px;margin:15px auto!important;border:2px solid #888;border-radius:10px;image-rendering:-webkit-optimize-contrast;image-rendering:pixelated;}
-#shareToLineBtn,#clearImageBtn{display:none;}
+#shareToLineBtn{display:none!important;}  /* 已合併到「分享圖片」：自動判斷蘋果／安卓 */
+#clearImageBtn{display:none;}
 #buyerInput,#calculatorDisplay{
   background:#f9fafb;border:1.5px solid #d1d5db;color:#374151;border-radius:8px;
   padding:10px 12px;font-size:18px;transition:border-color 0.3s ease,box-shadow 0.3s ease;
@@ -1911,6 +1912,21 @@ button.btn, .btn, .btn-primary, .btn-warning, .btn-grey, .btn-success, .btn-dang
 }
 #sbVillageBtn{font-weight:800;letter-spacing:1px;}
 .sb-toggle-btn:hover,#sbVillageBtn:hover{background:linear-gradient(145deg,#fffaf0,#e8dcc0) !important;}
+/* 修正：狀態欄裡每個小元件都被套上底色＋陰影，看起來一塊一塊 → 內部元件一律透明、無陰影 */
+#authStatusBar .sb-header,#authStatusBar .sb-header-mid,#authStatusBar .sb-body,#authStatusBar .sb-card,
+#authStatusBar .sb-profile,#authStatusBar .sb-profile *,#authStatusBar .sb-stats,
+#authStatusBar .sb-stat-row *,#authStatusBar .sb-cta-row,#authStatusBar .sb-cta-row > span,
+#authStatusBar .sb-toggle-btn *{
+  background:transparent !important;background-image:none !important;
+  box-shadow:none !important;border:0 !important;
+}
+#authStatusBar .sb-header{border-bottom:1px solid #e3d3b0 !important;}
+#authStatusBar .sb-cta-row{border-top:1px dashed #dcc79c !important;}
+#authStatusBar .sb-profile-avatar{border:2px solid #c9a15a !important;box-shadow:0 0 0 3px rgba(201,161,90,.15) !important;}
+#authStatusBar .sb-profile-avatar-fallback{background:#fffdf7 !important;}
+#authStatusBar .sb-stat-row{background:#fffdf7 !important;border:1px solid #dcc79c !important;box-shadow:none !important;}
+#authStatusBar #vzFreeWrap{background:#fffdf7 !important;border:1px solid #d8c29a !important;box-shadow:0 2px 6px rgba(120,95,50,.10) !important;}
+#authStatusBar #vzFreeWrap *{background:transparent !important;box-shadow:none !important;border:0 !important;}
 </style>
 <style id="cream-dateRow">
 /* 日期與浮水印同一列，浮水印在日期右邊 */
@@ -3686,7 +3702,7 @@ const GUIDE_STEPS=[
   {icon:'💵',title:'付款方式與期數',desc:'勾選「💵 現金 / 💳 刷卡」，並選擇「一個月 / 三個月 / 六個月」或右方自訂天數。現金金額每滿 2 萬，系統會自動贈送 211(30) 一組。'},
   {icon:'🗑️',title:'刪除規則',desc:'每一批可免費刪除 3 次；用完後再刪除會扣 1 次使用次數，並回復 3 次刪除機會，如此循環。'},
   {icon:'🏅',title:'預計獎金試算',desc:'選擇「👤 非經理 / 🏅 經理階」身分，系統會依「總 PV」對應獎金比例，估算約略的獎金金額，方便當場向客戶說明。'},
-  {icon:'📱',title:'分享報表',desc:'圖片產生後，可用「安卓分享」把圖片網址轉傳到 LINE，或用「分享圖片」呼叫手機原生分享；不需要時可按「❌ 清除圖片」。'},
+  {icon:'📱',title:'分享報表',desc:'按「分享圖片」會自動判斷手機：iPhone 直接叫出分享選單；安卓跳出分享面板，可分享圖片、傳到 LINE 或下載。不需要時可按「❌ 清除圖片」。'},
   {icon:'🔄',title:'重置報表',desc:'「🔄 重置報表」會清空所有品項並登出，需要重新登入（重新扣 1 次使用次數），適合換一位客戶重新試算時使用。'},
   {icon:'☰',title:'左上角功能選單',desc:'左上角的「☰」選單裡有兩個功能：「📊 顯示/隱藏狀態欄」可以隨時收合或展開身分與剩餘次數資訊；「❓ 使用導覽」可以重看這份教學。狀態欄右上角的「關閉」也能直接收合。'}
 ];
@@ -4812,7 +4828,6 @@ async function exportToImage(){
     els.previewImage.src=objectUrl;
     els.previewImage.dataset.objectUrl=objectUrl;
     els.previewImage.style.display="block";
-    els.shareToLineBtn.style.display="inline-block";
     els.nativeShareBtn.style.display="inline-block";
     els.clearImageBtn.style.display="inline-block";
   }catch(error){
@@ -5070,6 +5085,9 @@ async function nativeShare(){
     await navigator.share({files:filesArray,title:"康園試算報表",text:shareText,});
     if(window.vzRecordShare)window.vzRecordShare(buyer,calculator,blob,shareText,'');
   }catch(error){
+    if(error&&error.name==='AbortError') return;   // 使用者自己取消
+    // iPhone 偶爾叫不出分享選單 → 改用分享面板（可傳 LINE／下載）
+    if(els.previewImage.src) return showAndroidShareSheet();
     showToast(`分享失敗: ${error.message||'未知錯誤'}`, 'error');
   }
 }
@@ -5650,7 +5668,7 @@ function renderVillage(){
   if(pic && av.dataset.pic!==pic){ av.dataset.pic=pic; av.innerHTML='<img src="'+pic+'" alt="">'; }
   else if(!pic && av.dataset.pic!=='none'){ av.dataset.pic='none'; av.innerHTML='<span>👤</span>'; }
   const prev=parseInt(localStorage.getItem('vz_lv'),10)||1;
-  if(L2.lv>prev){ showToast('🎉 升級！Lv.'+L2.lv+'　'+TITLES[Math.min(L2.lv-1,TITLES.length-1)]); vzFlash(); }
+  // 升級提示已關閉（不再跳出「🎉 升級！」與閃光），等級仍照常累計
   localStorage.setItem('vz_lv',String(L2.lv));
 }
 function markDone(){
@@ -5786,12 +5804,7 @@ const NPC_UI={
   },
   share:{
     list:false,
-    go:'📱 分享圖片（LINE）',
-    extra:{label:'🟢 安卓分享', advance:true, async run(){
-      if(!selectedProds.length){ showToast('請先新增品項','warning'); return false; }
-      await shareToLine();
-      return true;
-    }},
+    go:'📱 分享圖片',
     render(f){
       f.innerHTML = '<div class="vf-note">按下分享，系統會自動產生報表圖片並分享。</div>';
     },
