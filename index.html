@@ -1074,10 +1074,12 @@ body{
      這個元素目前已完全不再使用，直接讓它保持隱藏，不再有任何規則會使其顯示。 */
 }
 .spacer{height:80px;}
+/* 試算畫面不顯示「單價」「PV」兩欄；分享報表圖片時（body.capturing-report）才完整顯示 */
+body:not(.capturing-report) #reportTable th:nth-child(3),body:not(.capturing-report) #reportTable td:nth-child(3),
+body:not(.capturing-report) #reportTable th:nth-child(4),body:not(.capturing-report) #reportTable td:nth-child(4){display:none !important;}
 /* 修正：手機上品項名稱太長（例如 2711AB(1)限8盒）會把表格撐寬，
    表格超出畫面而左右滑動、左邊被切掉 → 手機版品項名稱可換行、格子內距縮小，表格完整放進畫面 */
 @media (max-width:600px){
-  #reportTable td:nth-child(1){white-space:normal !important;overflow-wrap:break-word;line-height:1.25;}
   #reportTable th,#reportTable td{padding-left:3px;padding-right:3px;}
 }
 @media (max-width:360px){
@@ -4588,6 +4590,7 @@ async function exportToImage(){
   let capTotalRow = null;
 
   try{
+    document.body.classList.add('capturing-report');   // 截圖時顯示完整欄位（含單價、PV）
     // 修正⑤：只隱藏切換鈕列，深色獎金卡維持原樣直接截圖
     bonusToggleRow.style.display = 'none';
 
@@ -4871,6 +4874,7 @@ async function exportToImage(){
     els.captureArea.classList.remove('capture-4x3','capture-3x4','cap-dense','cap-mid','cap-stretch','cap-roomy');
     // 還原表格縮放（分享圖品項過多時的等比縮小）
     if(els.reportTable){ els.reportTable.style.transform=''; els.reportTable.style.transformOrigin=''; els.reportTable.style.removeProperty('width'); els.reportTable.style.removeProperty('max-width'); }
+    document.body.classList.remove('capturing-report');
     setTimeout(()=>{ if(window.fitReportTable) window.fitReportTable(); },0);
     payHidden.forEach(l=>{ l.removeAttribute('data-pay-hidden'); });
     const _payBox=els.captureArea.querySelector('.payment-options');
@@ -6015,8 +6019,7 @@ function checkReady(){
   const now=Date.now(); let nf=0, nfish=0;
   Object.keys(farmSt).forEach(k=>{ const fk='farm:'+k; if(now-farmSt[k]>=FARM_MS && !readyNotified[fk]){ readyNotified[fk]=1; nf++; } });
   Object.keys(fishSt).forEach(k=>{ const fk='fish:'+k; if(now-fishSt[k]>=FISH_MS && !readyNotified[fk]){ readyNotified[fk]=1; nfish++; } });
-  if(nf) showToast('🌸 有 '+nf+' 格花可以收成了！');
-  if(nfish) showToast('🐟 有 '+nfish+' 處魚可以收成了！');
+  // 試算仙界的「花／魚可以收成了」提示已關閉，不再跳出打擾試算
 }
 setInterval(checkReady,1000);
 function fxSpark(tx,ty,color,text){ fxList.push({x:tx*T+8,y:ty*T+8,t:performance.now(),c:color,text:text||''}); }
