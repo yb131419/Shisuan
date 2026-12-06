@@ -3064,8 +3064,8 @@ function formatNumber(n) {
 }
 
 function updateBonusDisplay() {
-  const totalPv    = parseInt(els.totalPvCellDup.textContent)    || 0;
-  const totalPrice = Number(els.totalPriceCellDup.dataset.twd) || 0;
+  // 獎金一律用「總 PV」計算（去掉千分位等符號再轉數字，避免 57,810 被讀成 57）
+  const totalPv    = Number(String(els.totalPvCellDup.textContent||'').replace(/[^\d.]/g,'')) || 0;
   const selected   = document.querySelector('input[name="bonusType"]:checked');
   const box        = document.getElementById('bonusResultBox');
 
@@ -3107,7 +3107,7 @@ function updateBonusDisplay() {
     return;
   }
 
-  const bonusAmt = Math.floor(totalPrice * result.rate);
+  const bonusAmt = Math.floor(totalPv * result.rate);   // 預計獎金 = 總 PV × 級距 %
   const afterTaxAmt = Math.floor(bonusAmt * 0.9); // 扣稅10%後金額
   const pctText  = (result.rate * 100).toFixed(0) + '%';
 
@@ -3118,7 +3118,7 @@ function updateBonusDisplay() {
     <div class="bonus-result-pct">${pctText}</div>
     <div class="bonus-result-amount"><span class="bonus-approx">約</span> ${CURRENCY_TABLE[currentCurrency].symbol} ${formatMoney(bonusAmt)}</div>
     <div class="bonus-result-tax"><span class="tax-lbl">扣稅 10% 後實得</span><span class="tax-amt" data-len="${(CURRENCY_TABLE[currentCurrency].symbol+formatMoney(afterTaxAmt)).length}">約 ${CURRENCY_TABLE[currentCurrency].symbol} ${formatMoney(afterTaxAmt)}</span></div>
-    <div class="bonus-result-tier">適用區間：${result.label}｜總金額 × ${pctText}</div>
+    <div class="bonus-result-tier">適用區間：${result.label}｜總 PV ${formatNumber(totalPv)} × ${pctText}</div>
   `;
 }
 
