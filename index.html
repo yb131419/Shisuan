@@ -2255,6 +2255,17 @@ html #captureArea.capture-4x3 .bonus-result-tax .tax-amt[data-len="9"]{font-size
 html #captureArea.capture-4x3 .bonus-result-tax .tax-amt[data-len="10"]{font-size:37px !important;}
 html #captureArea.capture-4x3 .bonus-result-tax .tax-amt[data-len="11"]{font-size:34px !important;}
 html #captureArea.capture-4x3 .bonus-result-tax .tax-amt[data-len="12"],html #captureArea.capture-4x3 .bonus-result-tax .tax-amt[data-len="13"]{font-size:30px !important;}
+/* 分享圖左下獎金：純白色＋加大（「約」與幣別符號縮小，讓數字可以更大） */
+html #captureArea.capture-4x3 .bonus-result-tax{padding:12px 6px !important;}
+html #captureArea.capture-4x3 .bonus-result-tax .tax-lbl{font-size:22px !important;color:#FFFFFF !important;-webkit-text-fill-color:#FFFFFF !important;letter-spacing:1px;}
+html #captureArea.capture-4x3 .bonus-result-tax .tax-amt,html #captureArea.capture-4x3 .bonus-result-tax .tax-amt *{color:#FFFFFF !important;-webkit-text-fill-color:#FFFFFF !important;background:none !important;}
+html #captureArea.capture-4x3 .bonus-result-tax .tax-amt{font-size:64px !important;letter-spacing:0 !important;line-height:1.1 !important;}
+html #captureArea.capture-4x3 .bonus-result-tax .tax-amt .ta-approx{font-size:.42em !important;font-weight:800 !important;vertical-align:.35em;}
+html #captureArea.capture-4x3 .bonus-result-tax .tax-amt .ta-sym{font-size:.5em !important;font-weight:800 !important;vertical-align:.25em;}
+html #captureArea.capture-4x3 .bonus-result-tax .tax-amt[data-len="9"]{font-size:56px !important;}
+html #captureArea.capture-4x3 .bonus-result-tax .tax-amt[data-len="10"]{font-size:50px !important;}
+html #captureArea.capture-4x3 .bonus-result-tax .tax-amt[data-len="11"]{font-size:44px !important;}
+html #captureArea.capture-4x3 .bonus-result-tax .tax-amt[data-len="12"],html #captureArea.capture-4x3 .bonus-result-tax .tax-amt[data-len="13"]{font-size:38px !important;}
 /* 預估可使用天數加大（4:3） */
 html #captureArea.capture-4x3 .estimated-days-label{font-size:20px !important;}
 html #captureArea.capture-4x3 .estimated-days-val{font-size:30px !important;}
@@ -3117,7 +3128,7 @@ function updateBonusDisplay() {
     ${thresholdNote}
     <div class="bonus-result-pct">${pctText}</div>
     <div class="bonus-result-amount"><span class="bonus-approx">約</span> ${CURRENCY_TABLE[currentCurrency].symbol} ${formatMoney(bonusAmt)}</div>
-    <div class="bonus-result-tax"><span class="tax-lbl">扣稅 10% 後實得</span><span class="tax-amt" data-len="${(CURRENCY_TABLE[currentCurrency].symbol+formatMoney(afterTaxAmt)).length}">約 ${CURRENCY_TABLE[currentCurrency].symbol} ${formatMoney(afterTaxAmt)}</span></div>
+    <div class="bonus-result-tax"><span class="tax-lbl">扣稅 10% 後實得</span><span class="tax-amt" data-len="${(CURRENCY_TABLE[currentCurrency].symbol+formatMoney(afterTaxAmt)).length}"><span class="ta-approx">約 </span><span class="ta-sym">${CURRENCY_TABLE[currentCurrency].symbol} </span>${formatMoney(afterTaxAmt)}</span></div>
     <div class="bonus-result-tier">適用區間：${result.label}｜總 PV ${formatNumber(totalPv)} × ${pctText}</div>
   `;
 }
