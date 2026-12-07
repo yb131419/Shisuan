@@ -3125,6 +3125,10 @@ function updateBonusDisplay() {
 
   const basePv   = isNonMgr ? Math.max(0, totalPv - NON_MGR_DEDUCT) : totalPv;   // 非經理少算 2 萬
   const bonusAmt = Math.floor(basePv * result.rate);   // 預計獎金 = 計算 PV × 級距 %
+  if (bonusAmt <= 0) {   // 例如非經理剛好 2 萬 PV（扣完為 0）→ 顯示暫無獎金
+    box.innerHTML = `<div class="bonus-result-label">${typeLabel} · 預計獎金</div>${thresholdNote}<div class="bonus-result-none">暫無獎金</div>`;
+    return;
+  }
   const afterTaxAmt = Math.floor(bonusAmt * 0.9); // 扣稅10%後金額
   const pctText  = (result.rate * 100).toFixed(0) + '%';
 
