@@ -1,0 +1,8 @@
+{
+  "name": "shisuan",
+  "private": true,
+  "description": "彥彬試算系統（靜態頁面）＋缺貨通知圖片 API",
+  "dependencies": {
+    "@vercel/og": "0.6.2"
+  }
+}
