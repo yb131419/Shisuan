@@ -3100,11 +3100,16 @@ function updateBonusDisplay() {
     const n = (p.name || '').trim();
     return n.includes('新入會') || n.includes('新會員') || n.includes('入會');
   });
-  const meetsThreshold = !hasNewMember || totalPv >= NEW_MEMBER_PV_THRESHOLD;
+  // 非經理：總 PV 滿 2 萬才開始計算獎金；% 數依「完整總 PV」對照級距，
+  //         但計算獎金時少算 2 萬 → 預計獎金 =（總 PV − 20,000）× 級距 %
+  // 經理階：維持原規則（總 PV × 級距 %；有新入會時需滿 2 萬才計算）
+  const NON_MGR_DEDUCT = 20000;
+  const isNonMgr = selected.value === 'non_manager';
+  const meetsThreshold = isNonMgr ? totalPv >= NON_MGR_DEDUCT : (!hasNewMember || totalPv >= NEW_MEMBER_PV_THRESHOLD);
   const typeLabel = selected.value === 'manager' ? '🏅 經理階' : '👤 非經理';
-  const thresholdNote = hasNewMember
-    ? `<div class="bonus-result-deduct">🆕 新入會需累積滿 ${formatNumber(NEW_MEMBER_PV_THRESHOLD)} PV 才開始計算獎金</div>`
-    : '';
+  const thresholdNote = isNonMgr
+    ? `<div class="bonus-result-deduct">非經理：總 PV 滿 ${formatNumber(NON_MGR_DEDUCT)} 才開始計算，計算時扣除 ${formatNumber(NON_MGR_DEDUCT)} PV</div>`
+    : (hasNewMember ? `<div class="bonus-result-deduct">🆕 新入會需累積滿 ${formatNumber(NEW_MEMBER_PV_THRESHOLD)} PV 才開始計算獎金</div>` : '');
 
   if (!meetsThreshold) {
     box.innerHTML = `<div class="bonus-result-label">${typeLabel} · 預計獎金</div>${thresholdNote}<div class="bonus-result-none">PV 尚未達 2 萬門檻，暫無獎金</div>`;
@@ -3118,7 +3123,8 @@ function updateBonusDisplay() {
     return;
   }
 
-  const bonusAmt = Math.floor(totalPv * result.rate);   // 預計獎金 = 總 PV × 級距 %
+  const basePv   = isNonMgr ? Math.max(0, totalPv - NON_MGR_DEDUCT) : totalPv;   // 非經理少算 2 萬
+  const bonusAmt = Math.floor(basePv * result.rate);   // 預計獎金 = 計算 PV × 級距 %
   const afterTaxAmt = Math.floor(bonusAmt * 0.9); // 扣稅10%後金額
   const pctText  = (result.rate * 100).toFixed(0) + '%';
 
@@ -3129,7 +3135,7 @@ function updateBonusDisplay() {
     <div class="bonus-result-pct">${pctText}</div>
     <div class="bonus-result-amount"><span class="bonus-approx">約</span> ${CURRENCY_TABLE[currentCurrency].symbol} ${formatMoney(bonusAmt)}</div>
     <div class="bonus-result-tax"><span class="tax-lbl">扣稅 10% 後實得</span><span class="tax-amt" data-len="${(CURRENCY_TABLE[currentCurrency].symbol+formatMoney(afterTaxAmt)).length}"><span class="ta-approx">約 </span><span class="ta-sym">${CURRENCY_TABLE[currentCurrency].symbol} </span>${formatMoney(afterTaxAmt)}</span></div>
-    <div class="bonus-result-tier">適用區間：${result.label}｜總 PV ${formatNumber(totalPv)} × ${pctText}</div>
+    <div class="bonus-result-tier">適用區間：${result.label}｜${isNonMgr ? `（總 PV ${formatNumber(totalPv)} − ${formatNumber(NON_MGR_DEDUCT)}）` : `總 PV ${formatNumber(totalPv)}`} × ${pctText}</div>
   `;
 }
 
