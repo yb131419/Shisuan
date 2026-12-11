@@ -62,19 +62,11 @@ export function buildTree(items, date, logoUrl) {
     h('div', { display: 'flex', flexDirection: 'column' }, rows),
     // 頁尾
     h('div', { display: 'flex', height: 2, background: C.line, margin: '24px 0 26px' }, ''),
-    h('div', { display: 'flex', justifyContent: 'center', fontFamily: 'Sans', fontWeight: 400, fontSize: 30, color: C.muted }, '以上品項到貨後將另行通知 · 如需替代品請洽詢'),
-    h('div', { display: 'flex', alignItems: 'center', justifyContent: 'center', marginTop: 22 }, [
-      h('div', { width: 92, height: 2, background: '#C9A55A' }, ''),
-      h('div', { width: 12, height: 12, background: '#C9A55A', transform: 'rotate(45deg)', margin: '0 22px' }, ''),
-      h('div', { display: 'flex', fontFamily: 'Serif', fontWeight: 700, fontSize: 66, letterSpacing: 10, color: '#9C7424',
-        textShadow: '2px 3px 0 #3E2C0C, 4px 6px 6px rgba(42,30,10,.35)' }, '微米團隊'),
-      h('div', { width: 12, height: 12, background: '#C9A55A', transform: 'rotate(45deg)', margin: '0 22px' }, ''),
-      h('div', { width: 92, height: 2, background: '#C9A55A' }, '')
-    ])
+    h('div', { display: 'flex', justifyContent: 'center', fontFamily: 'Sans', fontWeight: 400, fontSize: 30, color: C.muted }, '以上品項到貨後將另行通知 · 如需替代品請洽詢')
   ]);
 }
 
-export function heightFor(n) { return 50 + 372 + 112 + n * 152 + 52 + 40 + 110 - 10; }
+export function heightFor(n) { return 50 + 372 + 112 + n * 152 + 52 + 40 + 30; }
 
 export default async function handler(req) {
   const { searchParams, origin } = new URL(req.url);
