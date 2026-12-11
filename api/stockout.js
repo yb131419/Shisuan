@@ -21,15 +21,22 @@ async function loadFont(family, weight, text) {
 
 const h = (type, style, children) => ({ type, props: { style, children } });
 
-export function buildTree(items, date, logoUrl) {
+// type = 'arrival' → 到貨通知（綠色標籤）；預設為缺貨通知
+const KIND = {
+  stockout: { title: '缺貨通知', badge: '缺貨', color: '#C8694A', head: n => `康園官網目前缺貨品項（共 ${n} 項）`, foot: '以上品項到貨後將另行通知 · 如需替代品請洽詢' },
+  arrival:  { title: '到貨通知', badge: '到貨', color: '#3F8F5A', head: n => `康園官網今日到貨品項（共 ${n} 項）`, foot: '以上品項已恢復供應 · 歡迎訂購' }
+};
+
+export function buildTree(items, date, logoUrl, type) {
+  const K = KIND[type] || KIND.stockout;
   const rows = items.map(name => h('div', {
     display: 'flex', alignItems: 'center', height: 132, marginBottom: 20, padding: '0 40px 0 28px',
     background: C.card, borderRadius: 28, border: `2px solid ${C.line}`
   }, [
-    h('div', { width: 10, height: 76, borderRadius: 5, background: C.red, marginRight: 36 }, ''),
+    h('div', { width: 10, height: 76, borderRadius: 5, background: K.color, marginRight: 36 }, ''),
     h('div', { flex: 1, fontFamily: /^[\x00-\x7F]+$/.test(name) ? 'Serif' : 'Sans', fontWeight: 700, fontSize: 64, color: C.ink }, name),
     h('div', { display: 'flex', alignItems: 'center', justifyContent: 'center', width: 150, height: 70, borderRadius: 35,
-      background: C.red, color: '#FFFFFF', fontFamily: 'Sans', fontWeight: 700, fontSize: 36, letterSpacing: 4 }, '缺貨')
+      background: K.color, color: '#FFFFFF', fontFamily: 'Sans', fontWeight: 700, fontSize: 36, letterSpacing: 4 }, K.badge)
   ]));
 
   const goldText = (txt, style) => h('div', {
@@ -51,18 +58,18 @@ export function buildTree(items, date, logoUrl) {
       h('div', { display: 'flex', alignItems: 'center', marginTop: 18 }, [
         { type: 'img', props: { src: logoUrl, width: 180, height: 180, style: { marginRight: 40 } } },
         h('div', { display: 'flex', flexDirection: 'column', alignItems: 'center' }, [
-          goldText('缺貨通知', { fontFamily: 'Serif', fontWeight: 700, fontSize: 96, letterSpacing: 16, lineHeight: 1.15 }),
+          goldText(K.title, { fontFamily: 'Serif', fontWeight: 700, fontSize: 96, letterSpacing: 16, lineHeight: 1.15 }),
           h('div', { display: 'flex', fontFamily: 'Sans', fontWeight: 400, fontSize: 38, color: '#F7F3EA', letterSpacing: 4, marginTop: 8 }, date)
         ])
       ])
     ]),
     // 清單
     h('div', { display: 'flex', fontFamily: 'Sans', fontWeight: 700, fontSize: 34, color: C.accent, margin: '34px 0 22px 4px' },
-      `康園官網目前缺貨品項（共 ${items.length} 項）`),
+      K.head(items.length)),
     h('div', { display: 'flex', flexDirection: 'column' }, rows),
     // 頁尾
     h('div', { display: 'flex', height: 2, background: C.line, margin: '24px 0 26px' }, ''),
-    h('div', { display: 'flex', justifyContent: 'center', fontFamily: 'Sans', fontWeight: 400, fontSize: 30, color: C.muted }, '以上品項到貨後將另行通知 · 如需替代品請洽詢')
+    h('div', { display: 'flex', justifyContent: 'center', fontFamily: 'Sans', fontWeight: 400, fontSize: 30, color: C.muted }, K.foot)
   ]);
 }
 
@@ -72,13 +79,14 @@ export default async function handler(req) {
   const { searchParams, origin } = new URL(req.url);
   const items = String(searchParams.get('items') || '').split(',').map(s => s.trim()).filter(Boolean).slice(0, 30);
   const date = String(searchParams.get('date') || '').slice(0, 30);
-  const allText = '彥彬・試算系統缺貨通知康園官網目前品項（共項）以上到後將另行如需替代請洽詢微米團隊0123456789/()（）·,' + items.join('') + date;
+  const type = searchParams.get('type') === 'arrival' ? 'arrival' : 'stockout';
+  const allText = '彥彬・試算系統缺貨通知康園官網目前今日品項（共項）以上到後將另行如需替代請洽詢已恢復供應歡迎訂購微米團隊0123456789/()（）·,' + items.join('') + date;
   const [sans400, sans700, serif700] = await Promise.all([
     loadFont('Noto Sans TC', 400, allText),
     loadFont('Noto Sans TC', 700, allText),
     loadFont('Noto Serif TC', 700, allText)
   ]);
-  return new ImageResponse(buildTree(items, date, origin + '/yb_logo.png'), {
+  return new ImageResponse(buildTree(items, date, origin + '/yb_logo.png', type), {
     width: W, height: heightFor(items.length),
     fonts: [
       { name: 'Sans', data: sans400, weight: 400, style: 'normal' },
