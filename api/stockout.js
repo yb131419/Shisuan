@@ -4,7 +4,8 @@ import { ImageResponse } from '@vercel/og';
 
 export const config = { runtime: 'edge' };
 
-const W = 1080;
+// 寬度縮小（1080 → 800）：LINE 會把圖片縮到泡泡寬度顯示，同樣的字在較窄的畫布上佔比更大，手機上看起來更大
+const W = 800;
 const C = {
   bg: '#F6F1E7', card: '#FFFFFF', line: '#E6DECB', ink: '#14261B', muted: '#5B6B5F',
   green1: '#1B2F24', green2: '#3F6B5C', gold: '#E7CF8C', gold2: '#B8923A', red: '#C8694A', accent: '#3F6B5C'
@@ -30,13 +31,13 @@ const KIND = {
 export function buildTree(items, date, logoUrl, type) {
   const K = KIND[type] || KIND.stockout;
   const rows = items.map(name => h('div', {
-    display: 'flex', alignItems: 'center', height: 132, marginBottom: 20, padding: '0 40px 0 28px',
+    display: 'flex', alignItems: 'center', height: 150, marginBottom: 22, padding: '0 30px 0 26px',
     background: C.card, borderRadius: 28, border: `2px solid ${C.line}`
   }, [
-    h('div', { width: 10, height: 76, borderRadius: 5, background: K.color, marginRight: 36 }, ''),
-    h('div', { flex: 1, fontFamily: /^[\x00-\x7F]+$/.test(name) ? 'Serif' : 'Sans', fontWeight: 700, fontSize: 64, color: C.ink }, name),
-    h('div', { display: 'flex', alignItems: 'center', justifyContent: 'center', width: 150, height: 70, borderRadius: 35,
-      background: K.color, color: '#FFFFFF', fontFamily: 'Sans', fontWeight: 700, fontSize: 36, letterSpacing: 4 }, K.badge)
+    h('div', { width: 10, height: 84, borderRadius: 5, background: K.color, marginRight: 28 }, ''),
+    h('div', { flex: 1, fontFamily: /^[\x00-\x7F]+$/.test(name) ? 'Serif' : 'Sans', fontWeight: 700, fontSize: 62, color: C.ink }, name),
+    h('div', { display: 'flex', alignItems: 'center', justifyContent: 'center', width: 136, height: 76, borderRadius: 38,
+      background: K.color, color: '#FFFFFF', fontFamily: 'Sans', fontWeight: 700, fontSize: 40, letterSpacing: 3 }, K.badge)
   ]));
 
   const goldText = (txt, style) => h('div', {
@@ -44,9 +45,9 @@ export function buildTree(items, date, logoUrl, type) {
     backgroundClip: 'text', color: 'transparent', ...style
   }, txt);
 
-  return h('div', { display: 'flex', flexDirection: 'column', width: W, height: '100%', background: C.bg, padding: '50px 50px 40px' }, [
+  return h('div', { display: 'flex', flexDirection: 'column', width: W, height: '100%', background: C.bg, padding: '36px 36px 32px' }, [
     // 標題區
-    h('div', { display: 'flex', flexDirection: 'column', alignItems: 'center', borderRadius: 48, padding: '40px 40px 44px',
+    h('div', { display: 'flex', flexDirection: 'column', alignItems: 'center', borderRadius: 48, padding: '36px 30px 40px',
       backgroundImage: `linear-gradient(135deg, ${C.green1} 0%, #2C4D3E 55%, ${C.green2} 100%)` }, [
       h('div', { display: 'flex', alignItems: 'center' }, [
         h('div', { width: 64, height: 2, background: '#C9A55A' }, ''),
@@ -56,24 +57,24 @@ export function buildTree(items, date, logoUrl, type) {
         h('div', { width: 64, height: 2, background: '#C9A55A' }, '')
       ]),
       h('div', { display: 'flex', alignItems: 'center', marginTop: 18 }, [
-        { type: 'img', props: { src: logoUrl, width: 180, height: 180, style: { marginRight: 40 } } },
+        { type: 'img', props: { src: logoUrl, width: 150, height: 150, style: { marginRight: 32 } } },
         h('div', { display: 'flex', flexDirection: 'column', alignItems: 'center' }, [
           goldText(K.title, { fontFamily: 'Serif', fontWeight: 700, fontSize: 96, letterSpacing: 16, lineHeight: 1.15 }),
-          h('div', { display: 'flex', fontFamily: 'Sans', fontWeight: 400, fontSize: 38, color: '#F7F3EA', letterSpacing: 4, marginTop: 8 }, date)
+          h('div', { display: 'flex', fontFamily: 'Sans', fontWeight: 400, fontSize: 40, color: '#F7F3EA', letterSpacing: 3, marginTop: 8 }, date)
         ])
       ])
     ]),
     // 清單
-    h('div', { display: 'flex', fontFamily: 'Sans', fontWeight: 700, fontSize: 34, color: C.accent, margin: '34px 0 22px 4px' },
+    h('div', { display: 'flex', fontFamily: 'Sans', fontWeight: 700, fontSize: 40, color: C.accent, margin: '30px 0 20px 4px' },
       K.head(items.length)),
     h('div', { display: 'flex', flexDirection: 'column' }, rows),
     // 頁尾
     h('div', { display: 'flex', height: 2, background: C.line, margin: '24px 0 26px' }, ''),
-    h('div', { display: 'flex', justifyContent: 'center', fontFamily: 'Sans', fontWeight: 400, fontSize: 30, color: C.muted }, K.foot)
+    h('div', { display: 'flex', justifyContent: 'center', fontFamily: 'Sans', fontWeight: 400, fontSize: 34, color: C.muted }, K.foot)
   ]);
 }
 
-export function heightFor(n) { return 50 + 372 + 112 + n * 152 + 52 + 40 + 30; }
+export function heightFor(n) { return 36 + 360 + 116 + n * 172 + 52 + 40 + 36 + 32; }
 
 export default async function handler(req) {
   const { searchParams, origin } = new URL(req.url);
