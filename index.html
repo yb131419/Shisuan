@@ -976,6 +976,7 @@ body{
 .bonus-result-tax{font-size:0.92rem;font-weight:700;color:#3a2e21;margin-top:4px;padding-top:6px;border-top:1px dashed #dcc79c;}
 .tax-lbl{display:block;font-size:0.85rem;opacity:.9;}
 .tax-amt{display:block;font-size:1.5rem;font-weight:800;}
+.tax-twd{display:block;font-size:1.15rem;font-weight:800;opacity:.9;margin-top:2px;}
 .bonus-result-tier{font-size:0.78rem;color:#888;margin-top:4px;line-height:1.5;}
 .bonus-result-deduct{
   font-size:0.8rem;font-weight:700;color:#5b9dff;margin-bottom:6px;
@@ -2266,6 +2267,10 @@ html #captureArea.capture-4x3 .bonus-result-tax .tax-amt[data-len="9"]{font-size
 html #captureArea.capture-4x3 .bonus-result-tax .tax-amt[data-len="10"]{font-size:50px !important;}
 html #captureArea.capture-4x3 .bonus-result-tax .tax-amt[data-len="11"]{font-size:44px !important;}
 html #captureArea.capture-4x3 .bonus-result-tax .tax-amt[data-len="12"],html #captureArea.capture-4x3 .bonus-result-tax .tax-amt[data-len="13"]{font-size:38px !important;}
+/* 外幣時：獎金下方保留新台幣金額 */
+html #captureArea.capture-4x3 .bonus-result-tax .tax-twd{display:block !important;font-size:34px !important;font-weight:800 !important;color:#FFFFFF !important;-webkit-text-fill-color:#FFFFFF !important;opacity:.92 !important;margin-top:4px !important;letter-spacing:.5px;white-space:nowrap !important;}
+html #captureArea.capture-4x3 .bonus-result-tax .tax-twd[data-len="7"]{font-size:30px !important;}
+html #captureArea.capture-4x3 .bonus-result-tax .tax-twd[data-len="9"],html #captureArea.capture-4x3 .bonus-result-tax .tax-twd[data-len="10"]{font-size:26px !important;}
 /* 預估可使用天數加大（4:3） */
 html #captureArea.capture-4x3 .estimated-days-label{font-size:20px !important;}
 html #captureArea.capture-4x3 .estimated-days-val{font-size:30px !important;}
@@ -3138,7 +3143,7 @@ function updateBonusDisplay() {
     ${thresholdNote}
     <div class="bonus-result-pct">${pctText}</div>
     <div class="bonus-result-amount"><span class="bonus-approx">約</span> ${CURRENCY_TABLE[currentCurrency].symbol} ${formatMoney(bonusAmt)}</div>
-    <div class="bonus-result-tax"><span class="tax-lbl">扣稅 10% 後實得</span><span class="tax-amt" data-len="${(CURRENCY_TABLE[currentCurrency].symbol+formatMoney(afterTaxAmt)).length}"><span class="ta-approx">約 </span><span class="ta-sym">${CURRENCY_TABLE[currentCurrency].symbol} </span>${formatMoney(afterTaxAmt)}</span></div>
+    <div class="bonus-result-tax"><span class="tax-lbl">扣稅 10% 後實得</span><span class="tax-amt" data-len="${(CURRENCY_TABLE[currentCurrency].symbol+formatMoney(afterTaxAmt)).length}"><span class="ta-approx">約 </span><span class="ta-sym">${CURRENCY_TABLE[currentCurrency].symbol} </span>${formatMoney(afterTaxAmt)}</span>${(currentCurrency!=='TWD' && hasRateFor(currentCurrency)) ? `<span class="tax-twd" data-len="${Math.round(afterTaxAmt).toLocaleString('en-US').length}">（約 NT$ ${Math.round(afterTaxAmt).toLocaleString('en-US')}）</span>` : ''}</div>
     <div class="bonus-result-tier">適用區間：${result.label}｜${isNonMgr ? `（總 PV ${formatNumber(totalPv)} − ${formatNumber(NON_MGR_DEDUCT)}）` : `總 PV ${formatNumber(totalPv)}`} × ${pctText}</div>
   `;
 }
@@ -5133,7 +5138,8 @@ function buildReportShareText(){
     const _totText=`\n總金額：${_totPrice}\n總 PV：${_totPv}`;
     // 預估獎金：只寫「扣稅 10% 後實得」（有選身分且有獎金時才加）
     const _taxAmt=(document.querySelector('#bonusResultBox .tax-amt')?.textContent||'').trim();
-    const _bonusText=_taxAmt?`\n預估獎金（扣稅10%後）：${_taxAmt}`:'';
+    const _taxTwd=(document.querySelector('#bonusResultBox .tax-twd')?.textContent||'').trim();   // 外幣時附新台幣
+    const _bonusText=_taxAmt?`\n預估獎金（扣稅10%後）：${_taxAmt}${_taxTwd}`:'';
     const shareText=`🌿 康園試算報表\n\n購買者：${buyer}\n試算者：${calculator}${_totText}${_bonusText}${_pt2}${getPaymentShareText()}`;
   return {buyer,calculator,shareText};
 }
