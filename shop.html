@@ -1148,7 +1148,6 @@ function formatNumber(n) {
 
 function updateBonusDisplay() {
   const totalPv    = parseInt((els.totalPvCellDup.textContent||'').replace(/,/g,''))    || 0;
-  const totalPrice = parseInt((els.totalPriceCellDup.textContent||'').replace(/,/g,'')) || 0;
   const selected   = document.querySelector('input[name="bonusType"]:checked');
   const box        = document.getElementById('bonusResultBox');
   const printBox   = document.getElementById('bonusPrintBox');
@@ -1167,25 +1166,38 @@ function updateBonusDisplay() {
 
   const result    = calcBonus(totalPv, selected.value);
   const typeLabel = selected.value === 'manager' ? '🏅 經理階' : '👤 非經理';
+  // 非經理：總 PV 滿 2 萬才開始計算獎金；% 數依「完整總 PV」對照級距，計算時少算 2 萬
+  const NON_MGR_DEDUCT = 20000;
+  const isNonMgr = selected.value === 'non_manager';
+  const basePv   = isNonMgr ? Math.max(0, totalPv - NON_MGR_DEDUCT) : totalPv;
+  const noteHtml = isNonMgr ? `<div class="bonus-result-tier" style="margin:2px 0 4px;">非經理：總 PV 滿 ${formatNumber(NON_MGR_DEDUCT)} 才開始計算，計算時扣除 ${formatNumber(NON_MGR_DEDUCT)} PV</div>` : '';
 
-  if (!result) {
-    box.innerHTML = `<div class="bonus-result-label">${typeLabel} · 預計獎金</div><div class="bonus-result-none">PV 未達最低門檻，暫無獎金</div>`;
+  if (!result || (isNonMgr && totalPv < NON_MGR_DEDUCT)) {
+    box.innerHTML = `<div class="bonus-result-label">${typeLabel} · 預計獎金</div>${noteHtml}<div class="bonus-result-none">PV 未達最低門檻，暫無獎金</div>`;
     printBox.style.display = 'none';
     printBox.innerHTML = '';
     return;
   }
 
-  const bonusAmt = Math.floor(totalPrice * result.rate);
+  // 預計獎金 = 計算 PV × 級距 %（一律用總 PV，不用總金額）
+  const bonusAmt = Math.floor(basePv * result.rate);
+  if (bonusAmt <= 0) {
+    box.innerHTML = `<div class="bonus-result-label">${typeLabel} · 預計獎金</div>${noteHtml}<div class="bonus-result-none">暫無獎金</div>`;
+    printBox.style.display = 'none';
+    printBox.innerHTML = '';
+    return;
+  }
   const TAX_RATE = 0.10; // ★ 扣稅10%
   const bonusAfterTax = Math.floor(bonusAmt * (1 - TAX_RATE));
   const pctText  = (result.rate * 100).toFixed(0) + '%';
 
   box.innerHTML = `
     <div class="bonus-result-label">${typeLabel} · 預計獎金試算</div>
+    ${noteHtml}
     <div class="bonus-result-pct">${pctText}</div>
     <div class="bonus-result-amount">稅前 NT$ ${formatNumber(bonusAmt)}</div>
     <div class="bonus-result-aftertax">💰 稅後 約 NT$ ${formatNumber(bonusAfterTax)}</div>
-    <div class="bonus-result-tier">適用區間：${result.label}｜總金額 × ${pctText}</div>
+    <div class="bonus-result-tier">適用區間：${result.label}｜${isNonMgr ? `（總 PV ${formatNumber(totalPv)} − ${formatNumber(NON_MGR_DEDUCT)}）` : `總 PV ${formatNumber(totalPv)}`} × ${pctText}</div>
   `;
 
   printBox.innerHTML = `
@@ -1193,7 +1205,7 @@ function updateBonusDisplay() {
     <div class="bp-pct">${pctText}</div>
     <div class="bp-amount">稅前 NT$ ${formatNumber(bonusAmt)}</div>
     <div class="bp-aftertax">稅後 約 NT$ ${formatNumber(bonusAfterTax)}</div>
-    <div class="bp-tier">適用區間：${result.label}｜總金額 × ${pctText}</div>
+    <div class="bp-tier">適用區間：${result.label}｜${isNonMgr ? `（總 PV ${formatNumber(totalPv)} − ${formatNumber(NON_MGR_DEDUCT)}）` : `總 PV ${formatNumber(totalPv)}`} × ${pctText}</div>
   `;
 }
 
@@ -1400,7 +1412,7 @@ const GUIDE_STEPS=[
   {icon:'🛒',title:'新增品項',desc:'在下方選擇「品項」與「數量」，按「➕ 新增品項」加入報表。購物節部分品項有限購數量（限1/3/6/12組、2711AB(4)限1組、火山甘露限4盒…），系統會自動提醒並調整；選到新入會款式時，還會自動帶入對應組合。'},
   {icon:'💵',title:'付款方式與期數',desc:'勾選「💵 現金 / 💳 刷卡」，並選擇「一個月 / 三個月 / 六個月」或右方自訂天數。現金金額每滿 2 萬，系統會自動贈送 211(30) 一組。'},
   {icon:'🗑️',title:'刪除規則',desc:'每一批可免費刪除 3 次；用完後再刪除會扣 1 次使用次數，並回復 3 次刪除機會，如此循環。'},
-  {icon:'🏅',title:'預計獎金試算',desc:'選擇「👤 非經理 / 🏅 經理階」身分，系統會依「總 PV」對應獎金比例，估算約略的獎金金額，方便當場向客戶說明。'},
+  {icon:'🏅',title:'預計獎金試算',desc:'選擇「👤 非經理 / 🏅 經理階」身分，系統會依「總 PV」對應獎金比例估算獎金（非經理滿 2 萬 PV 才計算，並扣除 2 萬 PV），方便當場向客戶說明。'},
   {icon:'📤',title:'報表轉圖片',desc:'品項齊全後，按「📤 報表轉圖片」把整張報表（含預計獎金）轉成圖片，可先預覽確認再分享。'},
   {icon:'📱',title:'分享報表',desc:'圖片產生後，可用「安卓分享」把圖片網址轉傳到 LINE，或用「分享圖片」呼叫手機原生分享；不需要時可按「❌ 清除圖片」。'},
   {icon:'🔄',title:'重置報表',desc:'「🔄 重置報表」會清空所有品項並登出，需要重新登入（重新扣 1 次使用次數），適合換一位客戶重新試算時使用。'},
