@@ -2329,6 +2329,8 @@ html #captureArea.capture-4x3 .buyer-container,html #captureArea.capture-4x3 .ca
 #captureArea.capture-4x3 .payment-options label{height:68px !important;font-size:30px !important;font-weight:900 !important;gap:12px !important;line-height:1 !important;text-align:center !important;justify-content:center !important;align-items:center !important;}
 #captureArea.capture-4x3 .payment-options input[type=checkbox]{width:40px !important;height:40px !important;border-radius:9px !important;margin:0 !important;}
 #captureArea.capture-4x3 .payment-options input[type=checkbox]:checked::after{font-size:26px !important;}
+.cap-cb{display:inline-grid;place-content:center;flex:0 0 auto;width:40px;height:40px;border-radius:9px;border:1.5px solid #9d8e74;background:#fffdf7;color:#fff;font-size:26px;font-weight:900;line-height:1;box-sizing:border-box;}
+.cap-cb.on{background:#b8924a !important;background-color:#b8924a !important;border-color:#b8924a !important;color:#fff !important;}
 </style>
 <style id="capture-3x4">
 /* 分享圖 3:4（品項 5 樣以下）：直式單欄，品牌、付款、人員、金額、獎金、產品明細由上往下 */
@@ -4627,6 +4629,11 @@ async function exportToImage(){
 
   try{
     document.body.classList.add('capturing-report');   // 截圖時顯示完整欄位（含單價、PV）
+    // 截圖工具畫不出勾選框的打勾 → 截圖時暫時換成一般方框元素，報表圖的「現金／刷卡」才會顯示打勾
+    document.querySelectorAll('#captureArea .payment-options input[type=checkbox]').forEach(cb=>{
+      const box=document.createElement('span'); box.className='cap-cb'+(cb.checked?' on':''); box.textContent=cb.checked?'✓':'';
+      cb.style.display='none'; cb.insertAdjacentElement('afterend',box);
+    });
     // 修正⑤：只隱藏切換鈕列，深色獎金卡維持原樣直接截圖
     bonusToggleRow.style.display = 'none';
 
@@ -4911,6 +4918,8 @@ async function exportToImage(){
     // 還原表格縮放（分享圖品項過多時的等比縮小）
     if(els.reportTable){ els.reportTable.style.transform=''; els.reportTable.style.transformOrigin=''; els.reportTable.style.removeProperty('width'); els.reportTable.style.removeProperty('max-width'); }
     document.body.classList.remove('capturing-report');
+    document.querySelectorAll('#captureArea .cap-cb').forEach(b=>b.remove());
+    document.querySelectorAll('#captureArea .payment-options input[type=checkbox]').forEach(cb=>cb.style.display='');
     setTimeout(()=>{ if(window.fitReportTable) window.fitReportTable(); },0);
     payHidden.forEach(l=>{ l.removeAttribute('data-pay-hidden'); });
     const _payBox=els.captureArea.querySelector('.payment-options');
